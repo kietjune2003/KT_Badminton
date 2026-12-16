@@ -9,9 +9,9 @@ const CONFIG = {
   // Link CSV của sheet "Web" sau khi bấm Công bố lên web (xem README.md)
   SHEET_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vT_lw5-g4JwW8QPALSLcVi0JqjRj1AnG4gbI_-SyiG8djdqNOHuMBwt4xV3GyBZZDMSFxYVehisLx5M/pub?gid=7&single=true&output=csv",
   // Link nhắn tin. Messenger: https://m.me/TEN_TRANG_FACEBOOK
-  MESSENGER_URL: "https://m.me/TEN_TRANG_FACEBOOK",
+  MESSENGER_URL: "https://m.me/61590351908912",
   // Zalo: https://zalo.me/SO_DIEN_THOAI (số viết liền, không dấu cách)
-  ZALO_URL: "https://zalo.me/SO_DIEN_THOAI",
+  ZALO_URL: "https://zalo.me/84375013081",
 };
 
 /* =====================================================================
