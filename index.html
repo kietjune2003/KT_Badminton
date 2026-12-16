@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vợt cầu lông cũ</title>
+  <meta name="description" content="Danh sách vợt cầu lông cũ đang bán, tình trạng và giá rõ ràng, cập nhật theo kho thực tế.">
+
+  <!-- Hiển thị khi chia sẻ link lên Facebook. Sửa nội dung cho đúng shop của bạn. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vợt cầu lông cũ đang bán">
+  <meta property="og:description" content="Xem danh sách vợt còn hàng, giá và tình trạng rõ ràng. Nhắn Messenger hoặc Zalo để mua.">
+  <!-- Muốn có ảnh xem trước: tải ảnh lên repo rồi bỏ comment dòng dưới, thay bằng link đầy đủ.
+  <meta property="og:image" content="https://TEN-GITHUB.github.io/TEN-REPO/og-image.jpg">
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="top">
+    <div class="top__inner">
+      <div class="top__text">
+        <h1 id="shopName">Vợt cầu lông cũ</h1>
+        <p class="tagline" id="shopTagline"></p>
+      </div>
+      <nav class="contact" id="contactTop" aria-label="Liên hệ mua vợt"></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="controls" aria-label="Tìm và lọc vợt">
+      <div class="controls__row">
+        <input id="search" class="field field--search" type="search" placeholder="Tìm theo tên vợt, cước hoặc mã" autocomplete="off" aria-label="Tìm vợt">
+        <select id="sort" class="field" aria-label="Sắp xếp">
+          <option value="new">Mới về</option>
+          <option value="asc">Giá thấp đến cao</option>
+          <option value="desc">Giá cao đến thấp</option>
+        </select>
+      </div>
+      <div class="chips" id="brandChips" role="group" aria-label="Lọc theo hãng"></div>
+      <div class="chips" id="weightChips" role="group" aria-label="Lọc theo trọng lượng"></div>
+    </section>
+
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="grid" id="grid"></div>
+    <div id="state"></div>
+  </main>
+
+  <footer class="foot">
+    <p>Vợt đã bán sẽ tự ẩn khỏi danh sách. Giá và tình trạng theo đúng thông tin ghi trên từng vợt.</p>
+  </footer>
+
+  <dialog id="dlg" aria-labelledby="dName">
+    <div class="detail">
+      <button class="close" type="button" id="dClose" aria-label="Đóng">&times;</button>
+      <div class="detail__img" id="dImg"></div>
+      <div class="detail__info">
+        <div>
+          <p class="brand" id="dBrand"></p>
+          <h2 class="detail__name" id="dName"></h2>
+        </div>
+        <p class="price price--lg" id="dPrice"></p>
+        <dl class="specs" id="dSpecs"></dl>
+        <div class="codebox">
+          <span>Khi nhắn tin, gửi kèm mã <strong id="dCode"></strong></span>
+          <button type="button" class="linkbtn" id="dCopy">Sao chép mã</button>
+        </div>
+        <div class="actions" id="dActions"></div>
+        <a class="postlink" id="dPost" target="_blank" rel="noopener" hidden>Xem bài đăng trên Facebook</a>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
