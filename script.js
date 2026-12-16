@@ -7,7 +7,7 @@ const CONFIG = {
   // Dòng giới thiệu ngắn dưới tên shop (để trống "" nếu không cần)
   TAGLINE: "Danh sách vợt đang bán, cập nhật theo kho thực tế.",
   // Link CSV của sheet "Web" sau khi bấm Công bố lên web (xem README.md)
-  SHEET_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vT_lw5-g4JwW8QPALSLcVi0JqjRj1AnG4gbI_-SyiG8djdqNOHuMBwt4xV3GyBZZDMSFxYVehisLx5M/pubhtml",
+  SHEET_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vT_lw5-g4JwW8QPALSLcVi0JqjRj1AnG4gbI_-SyiG8djdqNOHuMBwt4xV3GyBZZDMSFxYVehisLx5M/pub?output=csv",
   // Link nhắn tin. Messenger: https://m.me/TEN_TRANG_FACEBOOK
   MESSENGER_URL: "https://m.me/TEN_TRANG_FACEBOOK",
   // Zalo: https://zalo.me/SO_DIEN_THOAI (số viết liền, không dấu cách)
