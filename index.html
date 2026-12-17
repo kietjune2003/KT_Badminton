@@ -2,16 +2,17 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vợt cầu lông cũ</title>
   <meta name="description" content="Danh sách vợt cầu lông cũ đang bán, tình trạng và giá rõ ràng, cập nhật theo kho thực tế.">
+  <meta name="theme-color" content="#063d2c">
 
   <!-- Hiển thị khi chia sẻ link lên Facebook. Sửa nội dung cho đúng shop của bạn. -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Vợt cầu lông cũ đang bán">
   <meta property="og:description" content="Xem danh sách vợt còn hàng, giá và tình trạng rõ ràng. Nhắn Messenger hoặc Zalo để mua.">
-  <!-- Muốn có ảnh xem trước: tải ảnh lên repo rồi bỏ comment dòng dưới, thay bằng link đầy đủ.
-  <meta property="og:image" content="https://TEN-GITHUB.github.io/TEN-REPO/og-image.jpg">
+  <!-- Muốn có ảnh xem trước: tải ảnh lên cùng thư mục rồi bỏ comment dòng dưới, thay bằng link đầy đủ.
+  <meta property="og:image" content="https://TEN-DU-AN.pages.dev/og-image.jpg">
   -->
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,12 +24,14 @@
 
   <header class="top">
     <div class="top__inner">
-      <div class="top__text">
+      <div class="top__main">
         <h1 id="shopName">Vợt cầu lông cũ</h1>
         <p class="tagline" id="shopTagline"></p>
+        <p class="live" id="liveCount" aria-live="polite"></p>
       </div>
       <nav class="contact" id="contactTop" aria-label="Liên hệ mua vợt"></nav>
     </div>
+    <ul class="trust" id="trust"></ul>
   </header>
 
   <main class="wrap">
@@ -43,6 +46,7 @@
       </div>
       <div class="chips" id="brandChips" role="group" aria-label="Lọc theo hãng"></div>
       <div class="chips" id="weightChips" role="group" aria-label="Lọc theo trọng lượng"></div>
+      <div class="chips" id="priceChips" role="group" aria-label="Lọc theo mức giá"></div>
     </section>
 
     <p class="count" id="count" aria-live="polite"></p>
@@ -51,26 +55,38 @@
   </main>
 
   <footer class="foot">
-    <p>Vợt đã bán sẽ tự ẩn khỏi danh sách. Giá và tình trạng theo đúng thông tin ghi trên từng vợt.</p>
+    <div class="foot__inner">
+      <p class="foot__lead">Chọn được cây vừa tay rồi? Nhắn shop để giữ vợt.</p>
+      <div class="contact contact--foot" id="footContact"></div>
+      <p class="foot__note">Vợt đã bán sẽ tự ẩn khỏi danh sách. Giá và tình trạng theo đúng thông tin ghi trên từng vợt.</p>
+    </div>
   </footer>
+
+  <div class="dock" id="dock"></div>
 
   <dialog id="dlg" aria-labelledby="dName">
     <div class="detail">
       <button class="close" type="button" id="dClose" aria-label="Đóng">&times;</button>
-      <div class="detail__img" id="dImg"></div>
+      <div class="detail__media">
+        <div class="detail__img" id="dImg"></div>
+        <div class="thumbs" id="dThumbs"></div>
+      </div>
       <div class="detail__info">
         <div>
+          <div class="tagrow" id="dTags"></div>
           <p class="brand" id="dBrand"></p>
           <h2 class="detail__name" id="dName"></h2>
         </div>
         <p class="price price--lg" id="dPrice"></p>
         <dl class="specs" id="dSpecs"></dl>
-        <div class="codebox">
-          <span>Khi nhắn tin, gửi kèm mã <strong id="dCode"></strong></span>
-          <button type="button" class="linkbtn" id="dCopy">Sao chép mã</button>
-        </div>
         <div class="actions" id="dActions"></div>
-        <a class="postlink" id="dPost" target="_blank" rel="noopener" hidden>Xem bài đăng trên Facebook</a>
+        <p class="hint" id="dHint">Bấm nút sẽ tự sao chép tin nhắn mẫu, bạn chỉ cần dán vào khung chat rồi gửi.</p>
+        <div class="tools">
+          <button type="button" class="linkbtn" id="dCopyMsg">Sao chép tin nhắn mẫu</button>
+          <button type="button" class="linkbtn" id="dCopyLink">Sao chép link vợt này</button>
+          <a class="linkbtn" id="dPost" target="_blank" rel="noopener" hidden>Xem bài đăng trên Facebook</a>
+        </div>
+        <p class="codeline">Mã vợt <strong id="dCode"></strong>. Mỗi mã chỉ có 1 cây.</p>
       </div>
     </div>
   </dialog>
