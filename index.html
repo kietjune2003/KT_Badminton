@@ -22,6 +22,12 @@
 </head>
 <body>
 
+  <!-- Chỉ hiện khi chủ shop đã mở khóa chế độ quản trị -->
+  <div class="adminbar" id="adminBar" hidden>
+    <span>Chế độ quản trị: mở một cây vợt để tải ảnh lên.</span>
+    <button type="button" class="adminbar__out" id="adminOut">Thoát</button>
+  </div>
+
   <header class="top">
     <div class="top__inner">
       <div class="top__main">
@@ -86,7 +92,31 @@
           <button type="button" class="linkbtn" id="dCopyLink">Sao chép link vợt này</button>
           <a class="linkbtn" id="dPost" target="_blank" rel="noopener" hidden>Xem bài đăng trên Facebook</a>
         </div>
+        <section class="admin" id="dAdmin" hidden aria-label="Tải ảnh lên cho cây vợt này">
+          <p class="admin__title">Tải ảnh lên cho cây vợt này</p>
+          <div class="admin__drop" id="dDrop">
+            <input class="sr" type="file" id="dFiles" accept="image/jpeg,image/png,image/webp,image/*" multiple>
+            <label class="btn btn--outline" for="dFiles">Chọn nhiều ảnh</label>
+            <span class="admin__tip">hoặc kéo thả ảnh vào đây</span>
+          </div>
+          <div class="previews" id="dPreviews"></div>
+          <p class="admin__status" id="dStatus" role="status"></p>
+          <button type="button" class="btn btn--solid" id="dUpload" disabled>Tải lên</button>
+        </section>
         <p class="codeline">Mã vợt <strong id="dCode"></strong>. Mỗi mã chỉ có 1 cây.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="adminDlg" aria-labelledby="adminTitle">
+    <div class="adminpanel">
+      <h2 id="adminTitle">Đăng nhập quản trị</h2>
+      <p class="adminpanel__hint">Nhập mã quản trị bạn đã đặt trong Apps Script. Mã chỉ được lưu trên trình duyệt này.</p>
+      <input class="field" type="password" id="adminKey" placeholder="Mã quản trị" autocomplete="off" aria-label="Mã quản trị">
+      <p class="adminpanel__msg" id="adminMsg" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn btn--solid" id="adminGo">Mở khóa</button>
+        <button type="button" class="btn btn--outline" id="adminCancel">Đóng</button>
       </div>
     </div>
   </dialog>
