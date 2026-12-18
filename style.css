@@ -16,6 +16,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-padding-top: 16px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -347,3 +348,40 @@ dialog[open] { animation: pop 0.18s ease-out; }
   .sk__img { animation: none; }
   * { transition: none !important; }
 }
+
+/* ===== Chế độ quản trị (chỉ hiện sau khi nhập mã) ===== */
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.adminbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  background: var(--shuttle);
+  color: #3a2900;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.adminbar__out { padding: 4px 14px; border: 2px solid #3a2900; border-radius: 999px; background: transparent; font-weight: 700; cursor: pointer; }
+.adminbar__out:hover { background: rgba(58, 41, 0, 0.1); }
+
+.admin { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 2px dashed var(--shuttle); border-radius: 14px; background: #fffaf0; }
+.admin__title { margin: 0; font-weight: 700; }
+.admin__drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px; border: 1px dashed #d9c58f; border-radius: 10px; background: #fff; }
+.admin__drop.is-over { border-color: var(--green); background: #e9f5ef; }
+.admin__tip { color: var(--muted); font-size: 0.85rem; }
+.sr:focus-visible + .btn { outline: 3px solid var(--shuttle); outline-offset: 2px; }
+.previews { display: flex; flex-wrap: wrap; gap: 6px; }
+.previews:empty { display: none; }
+.previews img { display: block; width: 54px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--img-bg); }
+.admin__status { margin: 0; min-height: 1.2em; font-size: 0.88rem; }
+.admin__status.err { color: #a32a2a; font-weight: 600; }
+.admin__status.ok { color: #1b6b45; font-weight: 600; }
+.admin .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+#adminDlg { max-width: min(400px, calc(100vw - 24px)); }
+.adminpanel { display: flex; flex-direction: column; gap: 12px; padding: 24px 22px; }
+.adminpanel h2 { margin: 0; font-size: 1.25rem; }
+.adminpanel__hint { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.adminpanel__msg { margin: 0; min-height: 1.2em; color: #a32a2a; font-size: 0.88rem; font-weight: 600; }
