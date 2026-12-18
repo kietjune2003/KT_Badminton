@@ -43,7 +43,7 @@
   <main class="wrap">
     <section class="controls" aria-label="Tìm và lọc vợt">
       <div class="controls__row">
-        <input id="search" class="field field--search" type="search" placeholder="Tìm theo tên vợt, cước hoặc mã" autocomplete="off" aria-label="Tìm vợt">
+        <input id="search" class="field field--search" type="search" placeholder="Tìm vợt theo tên, cước, mã" autocomplete="off" aria-label="Tìm vợt">
         <select id="sort" class="field" aria-label="Sắp xếp">
           <option value="new">Mới về</option>
           <option value="asc">Giá thấp đến cao</option>
@@ -70,11 +70,16 @@
 
   <div class="dock" id="dock"></div>
 
-  <dialog id="dlg" aria-labelledby="dName">
+  <dialog id="dlg" aria-labelledby="dName" tabindex="-1">
+    <button class="close" type="button" id="dClose" aria-label="Đóng">&times;</button>
     <div class="detail">
-      <button class="close" type="button" id="dClose" aria-label="Đóng">&times;</button>
       <div class="detail__media">
-        <div class="detail__img" id="dImg"></div>
+        <div class="gallery" id="gallery">
+          <div class="gallery__track" id="gTrack" tabindex="0" aria-label="Ảnh của cây vợt. Vuốt hoặc dùng phím mũi tên để xem ảnh khác."></div>
+          <button type="button" class="gallery__nav gallery__nav--prev" id="gPrev" aria-label="Ảnh trước"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" class="gallery__nav gallery__nav--next" id="gNext" aria-label="Ảnh sau"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <span class="gallery__count" id="gCount" aria-live="polite"></span>
+        </div>
         <div class="thumbs" id="dThumbs"></div>
       </div>
       <div class="detail__info">
@@ -85,8 +90,6 @@
         </div>
         <p class="price price--lg" id="dPrice"></p>
         <dl class="specs" id="dSpecs"></dl>
-        <div class="actions" id="dActions"></div>
-        <p class="hint" id="dHint">Bấm nút sẽ tự sao chép tin nhắn mẫu, bạn chỉ cần dán vào khung chat rồi gửi.</p>
         <div class="tools">
           <button type="button" class="linkbtn" id="dCopyMsg">Sao chép tin nhắn mẫu</button>
           <button type="button" class="linkbtn" id="dCopyLink">Sao chép link vợt này</button>
@@ -104,6 +107,10 @@
           <button type="button" class="btn btn--solid" id="dUpload" disabled>Tải lên</button>
         </section>
         <p class="codeline">Mã vợt <strong id="dCode"></strong>. Mỗi mã chỉ có 1 cây.</p>
+        <div class="cta">
+          <p class="hint" id="dHint">Bấm nút sẽ tự sao chép tin nhắn mẫu cho bạn.</p>
+          <div class="actions" id="dActions"></div>
+        </div>
       </div>
     </div>
   </dialog>
