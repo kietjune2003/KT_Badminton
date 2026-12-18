@@ -19,6 +19,12 @@ const CONFIG = {
   MESSENGER_URL: "https://m.me/61590351908912",
   // Zalo: https://zalo.me/SO_DIEN_THOAI (số viết liền, không dấu cách)
   ZALO_URL: "https://zalo.me/84375013081",
+  // Link Apps Script dùng để tải ảnh hàng loạt (xem README.md, mục "Tải ảnh hàng loạt").
+  // Để nguyên chữ mẫu nếu chưa dùng, khi đó chế độ quản trị sẽ tự tắt.
+  UPLOAD_URL: "https://script.google.com/macros/s/AKfycbyLJoOo-rn6katM3bgGX4gsDrVctNVs2cVz6gfYuhR1zEIQIL7zKFpwMu8NF0D9AT73/exec",
+  // Chủ shop mở chế độ quản trị bằng cách thêm ?quantri vào cuối link trang.
+  // Nên đổi chữ này thành từ khó đoán hơn, ví dụ "vao-quan-tri-7k2".
+  ADMIN_PARAM: "kietjune",
   // Vợt nhập trong vòng bao nhiêu ngày thì hiện nhãn "Mới về"
   NEW_DAYS: 7,
   // Tin nhắn mẫu tự sao chép khi khách bấm nút liên hệ trong chi tiết vợt.
@@ -41,6 +47,9 @@ const CONFIG = {
   const $ = (sel, root = document) => root.querySelector(sel);
   const state = { items: [], q: "", brand: "all", weight: "all", price: "all", sort: "new", rowCount: 0 };
   let current = null;
+  let isAdmin = false;
+  let adminKey = "";
+  let pending = [];
 
   const isPlaceholder = (v) => !v || /DÁN_LINK|TEN_TRANG|SO_DIEN/.test(v);
 
@@ -325,15 +334,22 @@ const CONFIG = {
     document.querySelectorAll("#dThumbs .thumb").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
   }
 
-  function openDetail(code) {
-    const it = state.items.find((x) => x.code === code);
-    if (!it) return false;
-    current = it;
-    showImage(0);
+  function renderThumbs(it) {
     $("#dThumbs").innerHTML = it.images.length > 1
       ? it.images.map((u, i) =>
           `<button type="button" class="thumb" data-i="${i}" aria-label="Xem ảnh ${i + 1}" aria-pressed="${i === 0}">${imageHTML(u, it, 200, true)}</button>`).join("")
       : "";
+  }
+
+  function openDetail(code) {
+    const it = state.items.find((x) => x.code === code);
+    if (!it) return false;
+    const changed = current !== it;
+    current = it;
+    showImage(0);
+    renderThumbs(it);
+    if (changed) resetUpload();
+    updateAdminPanel();
     $("#dTags").innerHTML = isNew(it) ? `<span class="badge badge--new">Mới về</span>` : "";
     $("#dBrand").textContent = it.brand;
     $("#dName").textContent = it.name;
@@ -362,6 +378,7 @@ const CONFIG = {
 
   dlg.addEventListener("close", () => {
     current = null;
+    resetUpload();
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
@@ -386,6 +403,202 @@ const CONFIG = {
     toast((await copyText(url)) ? "Đã sao chép link của cây vợt này" : "Chưa sao chép được, bạn thử lại nhé");
   });
   window.addEventListener("hashchange", syncFromHash);
+
+
+  /* ---------- Chế độ quản trị: tải ảnh hàng loạt (chỉ chủ shop) ---------- */
+  const KEY_STORE = "vot_admin_key";
+  const MAX_PICK = 40;
+  const uploadReady = () => !isPlaceholder(CONFIG.UPLOAD_URL);
+  let previewUrls = [];
+
+  const readKey = () => { try { return localStorage.getItem(KEY_STORE) || ""; } catch { return ""; } };
+  const saveKey = (k) => { try { k ? localStorage.setItem(KEY_STORE, k) : localStorage.removeItem(KEY_STORE); } catch { /* bỏ qua */ } };
+
+  async function api(payload, key = adminKey) {
+    const res = await fetch(CONFIG.UPLOAD_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ key, ...payload }),
+    });
+    let data;
+    try { data = await res.json(); }
+    catch { throw new Error("Không đọc được phản hồi từ Apps Script. Kiểm tra lại link và quyền truy cập khi triển khai (Who has access: Anyone)."); }
+    if (!data.ok) throw new Error(data.error || "Có lỗi xảy ra.");
+    return data;
+  }
+
+  function setAdmin(on, key) {
+    isAdmin = on;
+    adminKey = on ? key : "";
+    saveKey(on ? key : "");
+    $("#adminBar").hidden = !on;
+    updateAdminPanel();
+  }
+
+  function updateAdminPanel() { $("#dAdmin").hidden = !(isAdmin && current); }
+
+  function setStatus(msg, kind) {
+    const el = $("#dStatus");
+    el.textContent = msg || "";
+    el.className = "admin__status" + (kind ? " " + kind : "");
+  }
+
+  function resetUpload() {
+    pending = [];
+    previewUrls.forEach((u) => URL.revokeObjectURL(u));
+    previewUrls = [];
+    $("#dPreviews").innerHTML = "";
+    $("#dFiles").value = "";
+    $("#dUpload").disabled = true;
+    setStatus("");
+  }
+
+  function showPreviews() {
+    previewUrls.forEach((u) => URL.revokeObjectURL(u));
+    previewUrls = pending.map((f) => URL.createObjectURL(f));
+    $("#dPreviews").innerHTML = previewUrls.map((u) => `<img src="${u}" alt="">`).join("");
+    $("#dUpload").disabled = !pending.length;
+    setStatus(pending.length ? `Đã chọn ${pending.length} ảnh. Bấm Tải lên để gửi.` : "");
+  }
+
+  function addFiles(list) {
+    const imgs = [...list].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
+    for (const f of imgs) {
+      if (pending.length >= MAX_PICK) { setStatus(`Mỗi lần chọn tối đa ${MAX_PICK} ảnh.`, "err"); break; }
+      if (!pending.some((p) => p.name === f.name && p.size === f.size)) pending.push(f);
+    }
+    showPreviews();
+  }
+
+  const blobToPart = (blob, name, mime) =>
+    new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve({ name, mime, data: String(r.result).split(",")[1] });
+      r.onerror = () => reject(new Error(`Không đọc được ảnh ${name}.`));
+      r.readAsDataURL(blob);
+    });
+
+  // Thu nhỏ ảnh còn tối đa 1600px và nén JPEG để tải nhanh, trang web cũng nhẹ hơn
+  async function prepareImage(file) {
+    const MAX = 1600;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * scale));
+      const h = Math.max(1, Math.round(bmp.height * scale));
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(bmp, 0, 0, w, h);
+      const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.86));
+      if (!blob) throw new Error("toBlob");
+      return blobToPart(blob, file.name.replace(/\.\w+$/, "") + ".jpg", "image/jpeg");
+    } catch {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error(`Không xử lý được ảnh "${file.name}". Hãy chọn ảnh JPG, PNG hoặc WEBP.`);
+      if (file.size > 3.5 * 1024 * 1024) throw new Error(`Ảnh "${file.name}" quá lớn và trình duyệt không thu nhỏ được.`);
+      return blobToPart(file, file.name, file.type);
+    }
+  }
+
+  function chunk(parts) {
+    const out = [];
+    let cur = [], size = 0;
+    for (const p of parts) {
+      if (cur.length >= 5 || (cur.length && size + p.data.length > 3000000)) { out.push(cur); cur = []; size = 0; }
+      cur.push(p); size += p.data.length;
+    }
+    if (cur.length) out.push(cur);
+    return out;
+  }
+
+  async function doUpload() {
+    const it = current;
+    if (!it || !pending.length || !isAdmin) return;
+    const queue = [...pending];
+    const btn = $("#dUpload");
+    btn.disabled = true;
+    let done = 0;
+    try {
+      const parts = [];
+      for (let i = 0; i < queue.length; i++) {
+        setStatus(`Đang xử lý ảnh ${i + 1}/${queue.length}...`);
+        parts.push(await prepareImage(queue[i]));
+      }
+      for (const batch of chunk(parts)) {
+        setStatus(`Đang tải lên ${done + 1} đến ${done + batch.length} trên ${parts.length} ảnh...`);
+        const r = await api({ action: "upload", code: it.code, files: batch.map(({ mime, data }) => ({ mime, data })) });
+        it.images.push(...r.urls);
+        done += batch.length;
+      }
+      pending = [];
+      showPreviews();
+      setStatus(`Đã tải lên ${done} ảnh cho mã ${it.code}. Khách sẽ thấy ảnh mới sau vài phút.`, "ok");
+      toast(`Đã tải lên ${done} ảnh`);
+    } catch (err) {
+      setStatus((done ? `Đã tải lên ${done} ảnh, nhưng gặp lỗi: ` : "Lỗi: ") + err.message, "err");
+      btn.disabled = !pending.length;
+    } finally {
+      if (done && current === it) { renderThumbs(it); showImage(0); }
+      if (done) renderList();
+    }
+  }
+
+  const adminDlg = $("#adminDlg");
+
+  function openUnlock() {
+    $("#adminMsg").textContent = uploadReady() ? "" : 'Chưa điền UPLOAD_URL trong script.js. Xem README.md, mục "Tải ảnh hàng loạt".';
+    $("#adminKey").value = "";
+    if (!adminDlg.open) adminDlg.showModal();
+    $("#adminKey").focus();
+  }
+
+  function dropAdminParam() {
+    const p = new URLSearchParams(location.search);
+    p.delete(CONFIG.ADMIN_PARAM);
+    const q = p.toString();
+    history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
+  }
+
+  async function doUnlock() {
+    const msg = $("#adminMsg");
+    msg.textContent = "";
+    if (!uploadReady()) { msg.textContent = 'Chưa điền UPLOAD_URL trong script.js. Xem README.md, mục "Tải ảnh hàng loạt".'; return; }
+    const key = $("#adminKey").value.trim();
+    if (!key) { msg.textContent = "Bạn chưa nhập mã."; return; }
+    const btn = $("#adminGo");
+    btn.disabled = true; btn.textContent = "Đang kiểm tra...";
+    try {
+      await api({ action: "ping" }, key);
+      setAdmin(true, key);
+      $("#adminKey").value = "";
+      adminDlg.close();
+      dropAdminParam();
+      toast("Đã mở chế độ quản trị");
+    } catch (err) { msg.textContent = err.message; }
+    finally { btn.disabled = false; btn.textContent = "Mở khóa"; }
+  }
+
+  async function restoreAdmin() {
+    const k = readKey();
+    if (k && uploadReady()) {
+      try { await api({ action: "ping" }, k); setAdmin(true, k); }
+      catch (err) { if (/Mã quản trị/.test(err.message)) saveKey(""); }
+    }
+    if (!isAdmin && new URLSearchParams(location.search).has(CONFIG.ADMIN_PARAM)) openUnlock();
+  }
+
+  $("#adminGo").addEventListener("click", doUnlock);
+  $("#adminKey").addEventListener("keydown", (e) => { if (e.key === "Enter") doUnlock(); });
+  $("#adminCancel").addEventListener("click", () => { adminDlg.close(); dropAdminParam(); });
+  $("#adminOut").addEventListener("click", () => { setAdmin(false); resetUpload(); toast("Đã thoát chế độ quản trị"); });
+  $("#dFiles").addEventListener("change", (e) => addFiles(e.target.files));
+  $("#dUpload").addEventListener("click", doUpload);
+  const drop = $("#dDrop");
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("is-over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("is-over"); }));
+  drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 
   /* ---------- Tải dữ liệu ---------- */
   async function load() {
@@ -439,4 +652,5 @@ const CONFIG = {
   $("#search").addEventListener("input", (e) => { state.q = e.target.value; renderList(); });
   $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
   load();
+  restoreAdmin();
 })();
