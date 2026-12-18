@@ -327,18 +327,44 @@ const CONFIG = {
   /* ---------- Chi tiết một cây vợt ---------- */
   const dlg = $("#dlg");
 
-  function showImage(i) {
-    const it = current;
-    if (!it) return;
-    $("#dImg").innerHTML = imageHTML(it.images[i], it, 1200, false);
-    document.querySelectorAll("#dThumbs .thumb").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+  let gIndex = 0;
+  const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  function updateGalleryUI() {
+    const n = current ? current.images.length : 0;
+    $("#gCount").textContent = n > 1 ? `${gIndex + 1} / ${n}` : "";
+    $("#gPrev").disabled = gIndex <= 0;
+    $("#gNext").disabled = gIndex >= n - 1;
+    const box = $("#dThumbs");
+    box.querySelectorAll(".thumb").forEach((b, k) => {
+      const on = k === gIndex;
+      b.setAttribute("aria-pressed", String(on));
+      if (on) box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2;
+    });
   }
 
-  function renderThumbs(it) {
-    $("#dThumbs").innerHTML = it.images.length > 1
-      ? it.images.map((u, i) =>
-          `<button type="button" class="thumb" data-i="${i}" aria-label="Xem ảnh ${i + 1}" aria-pressed="${i === 0}">${imageHTML(u, it, 200, true)}</button>`).join("")
+  function goTo(i, smooth = true) {
+    const tr = $("#gTrack");
+    const n = current ? Math.max(1, current.images.length) : 1;
+    gIndex = Math.max(0, Math.min(n - 1, i));
+    const left = gIndex * tr.clientWidth;
+    if (tr.scrollTo) tr.scrollTo({ left, behavior: smooth && !reduceMotion() ? "smooth" : "auto" });
+    else tr.scrollLeft = left;
+    updateGalleryUI();
+  }
+
+  function renderGallery(it, start = 0) {
+    const urls = it.images;
+    $("#gTrack").innerHTML = urls.length
+      ? urls.map((u, i) =>
+          `<div class="slide" role="group" aria-label="Ảnh ${i + 1} trên ${urls.length}">${imageHTML(u, it, 1200, i > 0)}</div>`).join("")
+      : `<div class="slide">${PLACEHOLDER}</div>`;
+    $("#dThumbs").innerHTML = urls.length > 1
+      ? urls.map((u, i) =>
+          `<button type="button" class="thumb" data-i="${i}" aria-label="Xem ảnh ${i + 1}" aria-pressed="false">${imageHTML(u, it, 200, true)}</button>`).join("")
       : "";
+    $("#gallery").classList.toggle("is-multi", urls.length > 1);
+    goTo(start, false);
   }
 
   function openDetail(code) {
@@ -346,9 +372,7 @@ const CONFIG = {
     if (!it) return false;
     const changed = current !== it;
     current = it;
-    showImage(0);
-    renderThumbs(it);
-    if (changed) resetUpload();
+    if (changed) { renderGallery(it, 0); resetUpload(); }
     updateAdminPanel();
     $("#dTags").innerHTML = isNew(it) ? `<span class="badge badge--new">Mới về</span>` : "";
     $("#dBrand").textContent = it.brand;
@@ -365,7 +389,9 @@ const CONFIG = {
     const post = $("#dPost");
     post.hidden = !it.post;
     if (it.post) post.href = it.post;
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) { dlg.showModal(); dlg.focus({ preventScroll: true }); }
+    // Chờ hộp thoại hiện ra rồi mới căn đúng vị trí ảnh (lúc đang ẩn thì chưa đo được chiều rộng)
+    (window.requestAnimationFrame || setTimeout)(() => goTo(gIndex, false));
     return true;
   }
 
@@ -385,8 +411,30 @@ const CONFIG = {
   $("#dClose").addEventListener("click", () => dlg.close());
   $("#dThumbs").addEventListener("click", (e) => {
     const b = e.target.closest(".thumb");
-    if (b) showImage(Number(b.dataset.i));
+    if (b) goTo(Number(b.dataset.i));
   });
+  $("#gPrev").addEventListener("click", () => goTo(gIndex - 1));
+  $("#gNext").addEventListener("click", () => goTo(gIndex + 1));
+  // Vuốt ảnh bằng tay: đọc vị trí cuộn để biết đang xem ảnh nào
+  let ticking = false;
+  $("#gTrack").addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    (window.requestAnimationFrame || setTimeout)(() => {
+      ticking = false;
+      const tr = $("#gTrack");
+      if (!tr.clientWidth || !current) return;
+      const i = Math.max(0, Math.min(current.images.length - 1, Math.round(tr.scrollLeft / tr.clientWidth)));
+      if (i !== gIndex) { gIndex = i; updateGalleryUI(); }
+    });
+  }, { passive: true });
+  dlg.addEventListener("keydown", (e) => {
+    if (!current || current.images.length < 2) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); goTo(gIndex + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(gIndex - 1); }
+  });
+  window.addEventListener("resize", () => { if (dlg.open) goTo(gIndex, false); });
   // Bấm nút Messenger hoặc Zalo trong chi tiết vợt: tự sao chép tin nhắn mẫu rồi mở chat
   $("#dActions").addEventListener("click", (e) => {
     if (e.target.closest("a.btn") && current) {
@@ -540,7 +588,8 @@ const CONFIG = {
       setStatus((done ? `Đã tải lên ${done} ảnh, nhưng gặp lỗi: ` : "Lỗi: ") + err.message, "err");
       btn.disabled = !pending.length;
     } finally {
-      if (done && current === it) { renderThumbs(it); showImage(0); }
+      // Sau khi tải lên, chuyển tới ảnh mới đầu tiên để chủ shop thấy ngay kết quả
+      if (done && current === it) renderGallery(it, it.images.length - done);
       if (done) renderList();
     }
   }
