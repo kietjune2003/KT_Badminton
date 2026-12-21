@@ -25,6 +25,11 @@ const CONFIG = {
   // Chủ shop mở chế độ quản trị bằng cách thêm ?quantri vào cuối link trang.
   // Nên đổi chữ này thành từ khó đoán hơn, ví dụ "vao-quan-tri-7k2".
   ADMIN_PARAM: "kietjune",
+  // Logo hiện cạnh tên shop. Để nguyên "logo.svg" để dùng logo có sẵn, hoặc đổi thành tên file logo của bạn
+  // (đặt file cùng thư mục với index.html). Để "" nếu không muốn hiện logo.
+  LOGO_URL: "logo.svg",
+  // Độ phóng đại ban đầu của kính lúp (2 đến 4 là vừa mắt). Trên máy tính khách lăn chuột để chỉnh thêm.
+  ZOOM_LEVEL: 2.6,
   // Vợt nhập trong vòng bao nhiêu ngày thì hiện nhãn "Mới về"
   NEW_DAYS: 7,
   // Tin nhắn mẫu tự sao chép khi khách bấm nút liên hệ trong chi tiết vợt.
@@ -152,13 +157,17 @@ const CONFIG = {
     const src = imageSources(url, size);
     if (!src.length) return PLACEHOLDER;
     const alt = esc(`${item.brand} ${item.name}`.trim());
-    return `<img src="${esc(src[0])}" data-fallback="${esc(src[1] || "")}" alt="${alt}"${lazy ? ' loading="lazy"' : ""} referrerpolicy="no-referrer">`;
+    // Ảnh lớn kèm bản nét hơn (data-full) để kính lúp dùng
+    const full = size >= 1200 ? ` data-full="${esc(imageSources(url, 2000)[0])}"` : "";
+    return `<img src="${esc(src[0])}" data-fallback="${esc(src[1] || "")}"${full} alt="${alt}"${lazy ? ' loading="lazy"' : ""} referrerpolicy="no-referrer">`;
   }
 
   // Ảnh lỗi: thử link dự phòng, nếu vẫn lỗi thì hiện khung "Chưa có ảnh"
   document.addEventListener("error", (e) => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement)) return;
+    // Chỉ xử lý ảnh vợt. Logo và các ảnh khác tự lo (logo lỗi thì tự ẩn)
+    if (!img.closest(".card__media, .slide, .thumb")) return;
     const fb = img.getAttribute("data-fallback");
     if (fb) { img.setAttribute("data-fallback", ""); img.src = fb; return; }
     const holder = document.createElement("div");
@@ -347,6 +356,7 @@ const CONFIG = {
     const tr = $("#gTrack");
     const n = current ? Math.max(1, current.images.length) : 1;
     gIndex = Math.max(0, Math.min(n - 1, i));
+    hideLens();
     const left = gIndex * tr.clientWidth;
     if (tr.scrollTo) tr.scrollTo({ left, behavior: smooth && !reduceMotion() ? "smooth" : "auto" });
     else tr.scrollLeft = left;
@@ -364,8 +374,115 @@ const CONFIG = {
           `<button type="button" class="thumb" data-i="${i}" aria-label="Xem ảnh ${i + 1}" aria-pressed="false">${imageHTML(u, it, 200, true)}</button>`).join("")
       : "";
     $("#gallery").classList.toggle("is-multi", urls.length > 1);
+    $("#gallery").classList.toggle("has-img", urls.length > 0);
+    $("#gHint").textContent = canHover() ? "Rê chuột lên ảnh để phóng to" : "Chạm giữ vào ảnh để phóng to";
     goTo(start, false);
   }
+
+  /* ---------- Kính lúp trên ảnh chính ----------
+     Máy tính: rê chuột lên ảnh, lăn con lăn để đổi độ phóng đại.
+     Điện thoại: chạm giữ khoảng 0,3 giây rồi kéo ngón tay, kính nằm phía trên ngón tay để không bị che. */
+  const lens = $("#lens");
+  const loupe = { level: CONFIG.ZOOM_LEVEL || 2.6, on: false, img: null, timer: 0, start: null, seen: false };
+  const canHover = () => !!(window.matchMedia && window.matchMedia("(hover: hover)").matches);
+
+  function hideLens() {
+    clearTimeout(loupe.timer);
+    loupe.on = false;
+    loupe.start = null;
+    lens.hidden = true;
+    $("#gallery").classList.remove("is-zooming");
+  }
+
+  // Ảnh lớn hơn dùng riêng cho kính lúp, tải ngầm lần đầu rê chuột để nét hơn
+  function lensSource(img) {
+    const full = img.dataset.full;
+    if (!full) return img.currentSrc || img.src;
+    if (img._hi === "ok") return full;
+    if (!img._hi) {
+      img._hi = "loading";
+      const p = new Image();
+      p.referrerPolicy = "no-referrer";
+      p.onload = () => { img._hi = "ok"; if (loupe.on && loupe.img === img) lens.style.backgroundImage = `url("${full}")`; };
+      p.onerror = () => { img._hi = "fail"; };
+      p.src = full;
+    }
+    return img.currentSrc || img.src;
+  }
+
+  // Đặt kính lúp theo vị trí con trỏ. Trả về false nếu con trỏ nằm ngoài vùng ảnh thật (phần viền trống).
+  function lensAt(img, x, y, touch) {
+    const r = img.getBoundingClientRect();
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh || !r.width) return false;
+    const s = Math.min(r.width / nw, r.height / nh);
+    const dw = nw * s, dh = nh * s;
+    const px = x - r.left - (r.width - dw) / 2;
+    const py = y - r.top - (r.height - dh) / 2;
+    if (px < 0 || py < 0 || px > dw || py > dh) return false;
+    const L = lens.offsetWidth, R = L / 2, z = loupe.level;
+    lens.style.backgroundSize = `${dw * z}px ${dh * z}px`;
+    lens.style.backgroundPosition = `${R - px * z}px ${R - py * z}px`;
+    const g = $("#gallery").getBoundingClientRect();
+    const cx = Math.max(R, Math.min(g.width - R, x - g.left));
+    const cy = Math.max(R, Math.min(g.height - R, y - g.top - (touch ? L * 0.95 : 0)));
+    lens.style.transform = `translate(${cx - R}px, ${cy - R}px)`;
+    return true;
+  }
+
+  function startLens(img, x, y, touch) {
+    loupe.img = img;
+    lens.style.backgroundImage = `url("${lensSource(img)}")`;
+    lens.hidden = false;
+    $("#gallery").classList.add("is-zooming");
+    if (!lensAt(img, x, y, touch)) { hideLens(); return false; }
+    loupe.on = true;
+    if (!loupe.seen) { loupe.seen = true; $("#gallery").classList.add("seen"); }
+    return true;
+  }
+
+  const slideImg = (el) => (el instanceof HTMLImageElement && el.closest(".slide") ? el : null);
+  const gTrack = $("#gTrack");
+
+  gTrack.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") {
+      if (loupe.on) lensAt(loupe.img, e.clientX, e.clientY, true);
+      else if (loupe.start && Math.hypot(e.clientX - loupe.start.x, e.clientY - loupe.start.y) > 10) {
+        clearTimeout(loupe.timer); loupe.start = null; // người dùng đang vuốt sang ảnh khác, không phải chạm giữ
+      }
+      return;
+    }
+    const img = slideImg(e.target);
+    if (!img) { hideLens(); return; }
+    if (!loupe.on || loupe.img !== img) { startLens(img, e.clientX, e.clientY, false); }
+    else if (!lensAt(img, e.clientX, e.clientY, false)) hideLens();
+  });
+  gTrack.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") hideLens(); });
+  gTrack.addEventListener("wheel", (e) => {
+    if (!loupe.on) return;
+    e.preventDefault();
+    loupe.level = Math.max(1.8, Math.min(5, loupe.level + (e.deltaY < 0 ? 0.3 : -0.3)));
+    lensAt(loupe.img, e.clientX, e.clientY, false);
+  }, { passive: false });
+
+  gTrack.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    const img = slideImg(e.target);
+    if (!img) return;
+    loupe.start = { x: e.clientX, y: e.clientY };
+    clearTimeout(loupe.timer);
+    loupe.timer = setTimeout(() => {
+      const s = loupe.start;
+      if (s && startLens(img, s.x, s.y, true) && navigator.vibrate) { try { navigator.vibrate(12); } catch { /* bỏ qua */ } }
+    }, 280);
+  });
+  const endTouch = (e) => { if (e.pointerType === "touch") hideLens(); };
+  gTrack.addEventListener("pointerup", endTouch);
+  gTrack.addEventListener("pointercancel", endTouch);
+  // Khi kính lúp đang bật, chặn việc ngón tay cuộn trang hoặc vuốt sang ảnh khác
+  gTrack.addEventListener("touchmove", (e) => { if (loupe.on) e.preventDefault(); }, { passive: false });
+  gTrack.addEventListener("contextmenu", (e) => { if (loupe.on || loupe.start) e.preventDefault(); });
+
 
   function openDetail(code) {
     const it = state.items.find((x) => x.code === code);
@@ -403,6 +520,7 @@ const CONFIG = {
   }
 
   dlg.addEventListener("close", () => {
+    hideLens();
     current = null;
     resetUpload();
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -690,6 +808,12 @@ const CONFIG = {
   document.title = CONFIG.SHOP_NAME;
   $("#shopName").textContent = CONFIG.SHOP_NAME;
   $("#shopTagline").textContent = CONFIG.TAGLINE;
+  if (CONFIG.LOGO_URL) {
+    const logo = $("#shopLogo");
+    logo.onerror = () => { logo.hidden = true; };
+    logo.src = CONFIG.LOGO_URL;
+    logo.hidden = false;
+  }
   $("#trust").innerHTML = (CONFIG.COMMITMENTS || []).map((t) => `<li>${esc(t)}</li>`).join("");
   $("#contactTop").innerHTML = contactHTML("top");
   $("#footContact").innerHTML = contactHTML("dialog");
