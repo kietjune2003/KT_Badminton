@@ -517,3 +517,47 @@ dialog[open] { animation: pop 0.18s ease-out; }
 /* Trên điện thoại đã có thanh liên hệ ở đáy nên ẩn cặp nút ở đầu trang cho gọn */
 @media (max-width: 719px) { body.has-dock .top .contact { display: none; } }
 @media (max-width: 380px) { .top h1 { font-size: 1.9rem; } .chip { padding: 7px 12px; } }
+
+/* ===== Logo cạnh tên shop ===== */
+.namerow { display: flex; align-items: center; gap: clamp(12px, 2.4vw, 20px); }
+.logo { flex: none; width: clamp(54px, 10vw, 88px); height: auto; aspect-ratio: 1; }
+.logo[hidden] { display: none; }
+@media (max-width: 380px) { .logo { width: 48px; } }
+
+/* ===== Kính lúp trên ảnh chính ===== */
+.slide img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
+@media (hover: hover) { .slide img { cursor: zoom-in; } }
+.gallery.is-zooming .gallery__track, .gallery.is-zooming .slide img { cursor: none; }
+.lens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 180px;
+  height: 180px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background-color: #fff;
+  background-repeat: no-repeat;
+  box-shadow: 0 3px 16px rgba(6, 61, 44, 0.45), 0 0 0 1px rgba(6, 61, 44, 0.2);
+  pointer-events: none;
+  will-change: transform;
+}
+.lens[hidden] { display: none; }
+@media (hover: none) { .lens { width: 150px; height: 150px; } }
+.gallery__hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: none;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--green-deep);
+  font-size: 0.78rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.gallery.has-img:not(.seen) .gallery__hint { display: block; }
