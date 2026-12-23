@@ -49,20 +49,20 @@
 
   <main class="wrap">
     <section class="controls" aria-label="Tìm và lọc vợt">
-      <div class="controls__row">
-        <input id="search" class="field field--search" type="search" placeholder="Tìm vợt theo tên, cước, mã" autocomplete="off" aria-label="Tìm vợt">
-        <select id="sort" class="field" aria-label="Sắp xếp">
-          <option value="new">Mới về</option>
-          <option value="asc">Giá thấp đến cao</option>
-          <option value="desc">Giá cao đến thấp</option>
-        </select>
-      </div>
-      <div class="chips" id="brandChips" role="group" aria-label="Lọc theo hãng"></div>
-      <div class="chips" id="weightChips" role="group" aria-label="Lọc theo trọng lượng"></div>
-      <div class="chips" id="priceChips" role="group" aria-label="Lọc theo mức giá"></div>
+      <input id="search" class="field field--search" type="search" placeholder="Tìm vợt theo tên, cước, mã" autocomplete="off" aria-label="Tìm vợt">
+      <div class="filters" id="filters" role="group" aria-label="Bộ lọc"></div>
+      <select id="sort" class="field field--sort" aria-label="Sắp xếp">
+        <option value="new">Mới về</option>
+        <option value="asc">Giá thấp đến cao</option>
+        <option value="desc">Giá cao đến thấp</option>
+      </select>
     </section>
 
-    <p class="count" id="count" aria-live="polite"></p>
+    <div class="countrow">
+      <p class="count" id="count" aria-live="polite"></p>
+      <button type="button" class="linkbtn" id="clearFilters" hidden>Xóa bộ lọc</button>
+    </div>
+    <div class="fscrim" id="fscrim" hidden></div>
     <div class="grid" id="grid"></div>
     <div id="state"></div>
   </main>
