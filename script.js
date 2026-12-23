@@ -50,7 +50,7 @@ const CONFIG = {
   "use strict";
 
   const $ = (sel, root = document) => root.querySelector(sel);
-  const state = { items: [], q: "", brand: "all", weight: "all", price: "all", sort: "new", rowCount: 0 };
+  const state = { items: [], q: "", sel: { brand: new Set(), weight: new Set(), price: new Set() }, sort: "new", rowCount: 0 };
   let current = null;
   let isAdmin = false;
   let adminKey = "";
@@ -252,16 +252,34 @@ const CONFIG = {
       </div></a>`;
   }
 
-  function visibleItems() {
+  /* ---------- Bộ lọc ---------- */
+  const FILTERS = [
+    { key: "brand", label: "Hãng", multi: true },
+    { key: "weight", label: "Trọng lượng", multi: true },
+    { key: "price", label: "Mức giá", multi: false },
+  ];
+  const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  let fdims = [];       // các bộ lọc đang hiện trên màn hình
+  let openDim = null;   // bộ lọc đang mở danh sách
+
+  function priceIndex(it) {
+    if (!(it.price > 0)) return null;
+    const i = CONFIG.PRICE_RANGES.findIndex((r) => it.price >= r.min && it.price < r.max);
+    return i < 0 ? null : String(i);
+  }
+  const valueOf = (it, key) => (key === "price" ? priceIndex(it) : it[key] || null);
+  const dimMatch = (it, key) => { const set = state.sel[key]; return set.size === 0 || set.has(valueOf(it, key)); };
+
+  // Các vợt khớp ô tìm kiếm và mọi bộ lọc, trừ bộ lọc excludeKey (dùng để đếm số vợt cho từng lựa chọn)
+  function matching(excludeKey) {
     const q = fold(state.q.trim());
-    const range = state.price === "all" ? null : CONFIG.PRICE_RANGES[Number(state.price)];
-    let list = state.items.filter((it) => {
-      if (state.brand !== "all" && it.brand !== state.brand) return false;
-      if (state.weight !== "all" && it.weight !== state.weight) return false;
-      if (range && !(it.price > 0 && it.price >= range.min && it.price < range.max)) return false;
-      if (q && !fold(`${it.brand} ${it.name} ${it.string} ${it.code}`).includes(q)) return false;
-      return true;
-    });
+    return state.items.filter((it) =>
+      (!q || fold(`${it.brand} ${it.name} ${it.string} ${it.code}`).includes(q)) &&
+      FILTERS.every((f) => f.key === excludeKey || dimMatch(it, f.key)));
+  }
+
+  function visibleItems() {
+    let list = matching(null);
     if (state.sort !== "new") {
       const dir = state.sort === "asc" ? 1 : -1;
       list = [...list].sort((a, b) => {
@@ -287,36 +305,138 @@ const CONFIG = {
     } else st.innerHTML = "";
   }
 
-  function chipGroup(el, pairs, current, allLabel, onPick) {
-    if (pairs.length < 2) { el.innerHTML = ""; return; }
-    const all = [["all", allLabel], ...pairs];
-    el.innerHTML = all
-      .map(([v, label]) => `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${String(v) === String(current)}">${esc(label)}</button>`)
-      .join("");
-    el.onclick = (e) => {
-      const b = e.target.closest(".chip");
-      if (b) onPick(b.dataset.v);
-    };
+  function optionList(key) {
+    if (key === "price") {
+      return CONFIG.PRICE_RANGES
+        .map((r, i) => ({ v: String(i), label: r.label }))
+        .filter((o) => state.items.some((it) => priceIndex(it) === o.v));
+    }
+    const vals = [...new Set(state.items.map((it) => it[key]).filter(Boolean))];
+    vals.sort(key === "weight"
+      ? (a, b) => ((parseInt(a) || 999) - (parseInt(b) || 999)) || a.localeCompare(b, "vi")
+      : (a, b) => a.localeCompare(b, "vi"));
+    return vals.map((v) => ({ v, label: v }));
   }
 
-  function renderFilters() {
-    const brands = [...new Set(state.items.map((i) => i.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
-    const weights = [...new Set(state.items.map((i) => i.weight).filter(Boolean))].sort((a, b) => parseInt(a) - parseInt(b));
-    const prices = CONFIG.PRICE_RANGES
-      .map((r, i) => [i, r.label, state.items.some((it) => it.price > 0 && it.price >= r.min && it.price < r.max)])
-      .filter((x) => x[2])
-      .map(([i, label]) => [i, label]);
-    const refresh = () => { renderFilters(); renderList(); };
-    chipGroup($("#brandChips"), brands.map((b) => [b, b]), state.brand, "Tất cả hãng", (v) => { state.brand = v; refresh(); });
-    chipGroup($("#weightChips"), weights.map((w) => [w, w]), state.weight, "Mọi trọng lượng", (v) => { state.weight = v; refresh(); });
-    chipGroup($("#priceChips"), prices, state.price, "Mọi mức giá", (v) => { state.price = v; refresh(); });
+  function dimText(d) {
+    const sel = [...state.sel[d.f.key]];
+    if (!sel.length) return d.f.label;
+    const name = (v) => (d.opts.find((o) => o.v === v) || {}).label || v;
+    return sel.length === 1 ? name(sel[0]) : `${name(sel[0])} +${sel.length - 1}`;
   }
+
+  function buildFilters() {
+    closeMenu(false);
+    const host = $("#filters");
+    host.innerHTML = "";
+    fdims = [];
+    FILTERS.forEach((f) => {
+      const opts = optionList(f.key);
+      if (opts.length < 2) { state.sel[f.key].clear(); return; } // chỉ có 1 lựa chọn thì không cần lọc
+      const wrap = document.createElement("div");
+      wrap.className = "fwrap";
+      wrap.innerHTML = `<button type="button" class="fbtn" aria-haspopup="listbox" aria-expanded="false"><span class="fbtn__text"></span>${CHEVRON}</button>
+        <div class="fmenu" role="listbox" aria-label="${esc(f.label)}"${f.multi ? ' aria-multiselectable="true"' : " data-single"} hidden>
+          <div class="fmenu__head"><strong>${esc(f.label)}</strong><button type="button" class="linkbtn fmenu__done">Xong</button></div>
+          <div class="fmenu__list"></div>
+          <div class="fmenu__foot"><button type="button" class="linkbtn fmenu__clear">Bỏ chọn</button></div>
+        </div>`;
+      host.appendChild(wrap);
+      const d = { f, opts, wrap, btn: wrap.querySelector(".fbtn"), menu: wrap.querySelector(".fmenu"), list: wrap.querySelector(".fmenu__list"), foot: wrap.querySelector(".fmenu__foot") };
+      fdims.push(d);
+      d.btn.addEventListener("click", () => (openDim === d ? closeMenu(true) : openMenu(d)));
+      d.btn.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); openMenu(d); } });
+      wrap.querySelector(".fmenu__done").addEventListener("click", () => closeMenu(true));
+      wrap.querySelector(".fmenu__clear").addEventListener("click", () => { state.sel[f.key].clear(); refreshFilters(); renderList(); });
+      d.list.addEventListener("click", (e) => {
+        const o = e.target.closest(".fopt");
+        if (o && o.getAttribute("aria-disabled") !== "true") pick(d, o.dataset.v);
+      });
+      d.menu.addEventListener("keydown", (e) => menuKeys(e, d));
+    });
+    refreshFilters();
+  }
+
+  // Cập nhật chữ trên nút, màu nút và danh sách lựa chọn (kèm số vợt) mà không đóng danh sách đang mở
+  function refreshFilters() {
+    fdims.forEach((d) => {
+      const key = d.f.key, set = state.sel[key];
+      d.btn.querySelector(".fbtn__text").textContent = dimText(d);
+      d.btn.classList.toggle("is-active", set.size > 0);
+      const base = matching(key);
+      d.list.innerHTML = d.opts.map((o) => {
+        const n = base.filter((it) => valueOf(it, key) === o.v).length;
+        const on = set.has(o.v);
+        const off = n === 0 && !on;
+        return `<button type="button" class="fopt" role="option" data-v="${esc(o.v)}" aria-selected="${on}"${off ? ' aria-disabled="true"' : ""}>` +
+          `<span class="fopt__box"></span><span class="fopt__label">${esc(o.label)}</span><span class="fopt__n">${n}</span></button>`;
+      }).join("");
+      d.foot.hidden = set.size === 0;
+    });
+    $("#clearFilters").hidden = !(state.q.trim() !== "" || FILTERS.some((f) => state.sel[f.key].size));
+  }
+
+  function pick(d, v) {
+    const set = state.sel[d.f.key];
+    if (d.f.multi) { if (set.has(v)) set.delete(v); else set.add(v); }
+    else { const had = set.has(v); set.clear(); if (!had) set.add(v); }
+    refreshFilters();
+    renderList();
+    if (!d.f.multi) closeMenu(true);
+    else {
+      const o = [...d.list.querySelectorAll(".fopt")].find((x) => x.dataset.v === v);
+      if (o) o.focus({ preventScroll: true });
+    }
+  }
+
+  function openMenu(d) {
+    if (openDim && openDim !== d) closeMenu(false);
+    openDim = d;
+    d.menu.hidden = false;
+    d.menu.classList.remove("right");
+    d.btn.setAttribute("aria-expanded", "true");
+    if (d.menu.getBoundingClientRect().right > window.innerWidth - 8) d.menu.classList.add("right");
+    $("#fscrim").hidden = false;
+    const first = d.list.querySelector('.fopt[aria-selected="true"]') || d.list.querySelector('.fopt:not([aria-disabled="true"])');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function closeMenu(focusBtn) {
+    if (!openDim) return;
+    const d = openDim;
+    openDim = null;
+    d.menu.hidden = true;
+    d.btn.setAttribute("aria-expanded", "false");
+    $("#fscrim").hidden = true;
+    if (focusBtn) d.btn.focus({ preventScroll: true });
+  }
+
+  function menuKeys(e, d) {
+    const opts = [...d.list.querySelectorAll('.fopt:not([aria-disabled="true"])')];
+    const i = opts.indexOf(document.activeElement);
+    const go = (el) => { e.preventDefault(); if (el) el.focus({ preventScroll: true }); };
+    if (e.key === "ArrowDown") go(opts[i + 1] || opts[0]);
+    else if (e.key === "ArrowUp") go(opts[i - 1] || opts[opts.length - 1]);
+    else if (e.key === "Home") go(opts[0]);
+    else if (e.key === "End") go(opts[opts.length - 1]);
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+    else if (e.key === "Tab") closeMenu(false);
+  }
+
+  // Bấm ra ngoài danh sách thì đóng lại
+  document.addEventListener("pointerdown", (e) => {
+    if (openDim && e.target.id !== "fscrim" && !openDim.wrap.contains(e.target)) closeMenu(false);
+  });
+  $("#fscrim").addEventListener("click", () => closeMenu(true));
 
   function resetFilters() {
-    state.q = ""; state.brand = "all"; state.weight = "all"; state.price = "all";
+    state.q = "";
+    FILTERS.forEach((f) => state.sel[f.key].clear());
     $("#search").value = "";
-    renderFilters(); renderList();
+    refreshFilters();
+    renderList();
   }
+  $("#clearFilters").addEventListener("click", resetFilters);
 
   function showSkeleton() {
     $("#grid").innerHTML = Array.from({ length: 8 }, () =>
@@ -799,7 +919,7 @@ const CONFIG = {
       return;
     }
     $("#liveCount").textContent = `Đang có ${state.items.length} cây vợt. Mỗi mã chỉ có 1 cây.`;
-    renderFilters();
+    buildFilters();
     renderList();
     syncFromHash();
   }
@@ -822,7 +942,7 @@ const CONFIG = {
     $("#dock").classList.add("on");
     document.body.classList.add("has-dock");
   }
-  $("#search").addEventListener("input", (e) => { state.q = e.target.value; renderList(); });
+  $("#search").addEventListener("input", (e) => { state.q = e.target.value; refreshFilters(); renderList(); });
   $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
   load();
   restoreAdmin();
