@@ -464,6 +464,14 @@ const CONFIG = {
     $("#gCount").textContent = n > 1 ? `${gIndex + 1} / ${n}` : "";
     $("#gPrev").disabled = gIndex <= 0;
     $("#gNext").disabled = gIndex >= n - 1;
+    // Chủ shop: ảnh đang xem là ảnh chính thì hiện nhãn, không thì hiện nút đặt làm ảnh chính
+    const gc = $("#gCover");
+    if (isAdmin && n > 1) {
+      gc.hidden = false;
+      gc.innerHTML = gIndex === 0
+        ? '<span class="cover-pill is-main">Ảnh chính</span>'
+        : '<button type="button" class="cover-pill" id="gSetCover">Đặt làm ảnh chính</button>';
+    } else gc.hidden = true;
     const box = $("#dThumbs");
     box.querySelectorAll(".thumb").forEach((b, k) => {
       const on = k === gIndex;
@@ -491,7 +499,7 @@ const CONFIG = {
       : `<div class="slide">${PLACEHOLDER}</div>`;
     $("#dThumbs").innerHTML = urls.length > 1
       ? urls.map((u, i) =>
-          `<button type="button" class="thumb" data-i="${i}" aria-label="Xem ảnh ${i + 1}" aria-pressed="false">${imageHTML(u, it, 200, true)}</button>`).join("")
+          `<button type="button" class="thumb${i === 0 ? " is-cover" : ""}" data-i="${i}" aria-label="Xem ảnh ${i + 1}${i === 0 ? " (ảnh chính)" : ""}" aria-pressed="false">${imageHTML(u, it, 200, true)}</button>`).join("")
       : "";
     $("#gallery").classList.toggle("is-multi", urls.length > 1);
     $("#gallery").classList.toggle("has-img", urls.length > 0);
@@ -718,7 +726,9 @@ const CONFIG = {
     adminKey = on ? key : "";
     saveKey(on ? key : "");
     $("#adminBar").hidden = !on;
+    document.body.classList.toggle("is-admin", on);
     updateAdminPanel();
+    updateGalleryUI();
   }
 
   function updateAdminPanel() { $("#dAdmin").hidden = !(isAdmin && current); }
@@ -831,6 +841,30 @@ const CONFIG = {
       if (done) renderList();
     }
   }
+
+  // Đặt ảnh đang xem làm ảnh chính: Apps Script đưa link ảnh lên đầu ô "Link ảnh" trong sheet
+  async function makeCover() {
+    const it = current;
+    const btn = $("#gSetCover");
+    if (!it || !btn || !isAdmin || gIndex <= 0) return;
+    const url = it.images[gIndex];
+    btn.disabled = true;
+    btn.textContent = "Đang lưu...";
+    try {
+      const r = await api({ action: "setcover", code: it.code, url });
+      // Danh sách từ Apps Script là bản mới nhất (có cả ảnh vừa tải lên mà trang chưa kịp cập nhật)
+      it.images = r.urls && r.urls.length ? r.urls : [url, ...it.images.filter((_, i) => i !== gIndex)];
+      if (current === it) renderGallery(it, 0);
+      renderList();
+      toast("Đã đặt làm ảnh chính. Danh sách của khách cập nhật sau vài phút.");
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = "Đặt làm ảnh chính";
+      setStatus("Lỗi đặt ảnh chính: " + err.message, "err");
+      toast("Chưa đặt được ảnh chính");
+    }
+  }
+  $("#gCover").addEventListener("click", (e) => { if (e.target.closest("#gSetCover")) makeCover(); });
 
   const adminDlg = $("#adminDlg");
 
