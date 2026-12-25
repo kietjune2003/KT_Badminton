@@ -124,3 +124,71 @@ Tính năng này cho phép bạn chọn một cây vợt rồi tải cả loạt
 - Muốn đổi mã quản trị: sửa `ADMIN_KEY` trong Script properties. Mọi trình duyệt đã đăng nhập sẽ bị đăng xuất ở lần dùng kế tiếp.
 - Sau mỗi lần sửa `Code.gs` phải bấm **Triển khai > Quản lý các bản triển khai > Sửa > Phiên bản mới**, nếu không thay đổi không có hiệu lực.
 - Ảnh nằm trong Drive của tài khoản chạy Apps Script. Nếu ai mở trực tiếp link Drive của ảnh có thể thấy tên chủ tài khoản đó, nên dùng tài khoản Google riêng của shop.
+
+## Thư viện ảnh trong chi tiết vợt
+
+- Nhiều ảnh được xếp thành một dải vuốt ngang được. Trên điện thoại khách vuốt tay, trên máy tính bấm mũi tên hoặc phím mũi tên trái phải. Có số thứ tự (ví dụ 3 / 8) và dãy ảnh nhỏ bên dưới để nhảy tới ảnh bất kỳ.
+- Ảnh luôn hiện **trọn khung, không bị cắt**, nên thấy đủ cả cây vợt. Cây chỉ có 1 ảnh thì không hiện mũi tên và dãy ảnh nhỏ.
+- Bố cục tự đổi theo màn hình: điện thoại hiện toàn màn hình với nút Messenger và Zalo dính đáy, từ 720px trở lên chia hai cột (ảnh bên trái, thông tin bên phải tự cuộn).
+- Ảnh trong danh sách chỉ tải bản nhỏ, ảnh trong chi tiết tải bản lớn khi cần, nên trang vẫn nhẹ dù một cây có nhiều ảnh.
+
+## Logo, biểu tượng và ảnh chia sẻ
+
+Thư mục có sẵn bộ hình cho tên web (hình tròn xanh, vợt trắng, quả cầu vàng):
+
+| File | Dùng để làm gì |
+|---|---|
+| `logo.svg` | Logo hiện cạnh tên shop ở đầu trang |
+| `favicon.svg` | Biểu tượng nhỏ trên tab trình duyệt |
+| `apple-touch-icon.png` | Biểu tượng khi khách lưu trang ra màn hình chính điện thoại |
+| `og-image.png` | Ảnh xem trước khi dán link lên Facebook (1200 x 630) |
+
+**Nhớ tải cả 4 file ảnh này lên repo cùng với `index.html`, `style.css`, `script.js`.**
+
+- **Đổi logo của riêng bạn:** đặt file logo (PNG, SVG hoặc JPG, nên là hình vuông) vào cùng thư mục với `index.html`, rồi sửa `LOGO_URL` trong `script.js` thành tên file đó, ví dụ `"logo-cua-toi.png"`. Muốn bỏ logo thì để `LOGO_URL: ""`. Logo lỗi hoặc thiếu file thì tự ẩn, trang vẫn chạy bình thường.
+- **Đổi biểu tượng tab:** thay file `favicon.svg`, hoặc sửa dòng `<link rel="icon" ...>` trong `index.html`.
+- **Bật ảnh xem trước trên Facebook:** trong `index.html`, tìm đoạn comment có dòng `og:image`, bỏ dấu comment và thay `TEN-DU-AN.pages.dev` bằng địa chỉ trang thật của bạn. Facebook yêu cầu link đầy đủ có `https://`, nên mình chưa thể điền sẵn. Sau khi đẩy lên, dán link trang vào công cụ Sharing Debugger của Facebook để làm mới ảnh xem trước.
+- `og-image.png` có in sẵn tên "Vợt cầu lông cũ". Nếu bạn đổi tên shop, ảnh này cần làm lại cho khớp.
+
+## Kính lúp trên ảnh chính
+
+- **Máy tính:** rê chuột lên ảnh chính trong khung chi tiết vợt, một kính lúp tròn phóng to đúng chỗ con trỏ. Lăn con lăn chuột để tăng hoặc giảm độ phóng đại (từ 1,8 đến 5 lần). Rê ra ngoài vùng ảnh thì kính tự tắt.
+- **Điện thoại:** chạm giữ vào ảnh khoảng 0,3 giây rồi kéo ngón tay, kính nằm phía trên ngón tay để không bị che. Nhấc tay thì kính tắt. Vuốt nhanh vẫn chuyển ảnh bình thường.
+- Lần đầu mở có dòng gợi ý nhỏ ở góc ảnh ("Rê chuột lên ảnh để phóng to" hoặc "Chạm giữ vào ảnh để phóng to"), dùng thử một lần là dòng này tự ẩn.
+- Kính lúp tự tải ngầm bản ảnh nét hơn khi khách bắt đầu rê, nên chi tiết rõ hơn ảnh đang hiển thị.
+- Chỉnh độ phóng đại ban đầu bằng `ZOOM_LEVEL` trong `script.js` (mặc định 2.6).
+
+## Bộ lọc
+
+- Tìm kiếm, ba nút lọc (**Hãng**, **Trọng lượng**, **Mức giá**) và ô sắp xếp nằm chung **một hàng** trên máy tính. Trên điện thoại và máy tính bảng là hai hàng gọn (tìm kiếm và sắp xếp ở trên, ba nút lọc chia đều ở dưới), không còn dài như trước.
+- Bấm một nút để mở danh sách. **Hãng** và **Trọng lượng** chọn được nhiều lựa chọn cùng lúc (ví dụ Yonex và Victor), nút hiện "Yonex +1". **Mức giá** chọn một mức, chọn xong tự đóng.
+- Mỗi lựa chọn có số vợt kèm theo, tính theo các bộ lọc khác đang bật. Lựa chọn nào không còn vợt thì mờ đi. Nút đang lọc đổi sang màu xanh.
+- Có nút **Xóa bộ lọc** khi đang lọc. Trên điện thoại, danh sách trượt lên từ đáy màn hình với nút **Xong**.
+- Dùng được bằng bàn phím: mũi tên lên xuống để chọn, Enter hoặc Space để bật tắt, Esc để đóng.
+
+## Mã vợt công khai (không lộ ngày nhập)
+
+Mã trong sheet **Thu mua** (ví dụ `YN_88ST_1210`, có đuôi ngày) giữ nguyên để bạn quản lý. Mã hiện trên web là mã khác, dạng `VT-7JK58ZBP`, được **tự tính** từ mã gốc ở cột **Mã vợt** của sheet **Web** nên không lộ ngày và không cần sửa code trang web.
+
+- Cùng một cây vợt luôn ra cùng một mã, nên link từng vợt (`.../#ma=VT-...`) không đổi theo thời gian. Mã không đảo ngược ra mã gốc được nếu không biết công thức.
+- Khách nhắn "mã VT-..." thì bạn tra bằng tên vợt kèm trong tin nhắn mẫu. Nếu muốn tra bằng mã, báo mình thêm một cột "Mã web" vào sheet Thu mua (chỉ bạn thấy).
+- Link vợt cũ đã gửi dạng `#ma=YN_88ST_1210` sẽ không còn mở đúng cây đó, chỉ hiện danh sách.
+- **Tính năng tải ảnh hàng loạt đã cập nhật theo:** phải **cập nhật lại `apps-script/Code.gs`** (dán đè code mới vào Apps Script rồi **Triển khai > Quản lý các bản triển khai > Sửa > Phiên bản mới**). Code mới hiểu cả mã công khai lẫn mã gốc, và đặt tên file ảnh trên Drive theo mã công khai.
+- Ảnh đã tải trước đây có tên chứa mã gốc có ngày. Muốn đổi sang tên mới, trong Apps Script chọn hàm `renameOldPhotos` rồi bấm **Chạy** một lần.
+- **Công thức ở sheet Web (ô A4) và hàm `publicCode` trong `Code.gs` phải giống hệt nhau** (cùng các hằng số). Đừng sửa một nơi mà không sửa nơi kia, nếu không tải ảnh sẽ báo không tìm thấy mã.
+
+**Lưu ý:** cột **Ngày nhập** của sheet Web vẫn nằm trong file CSV công khai, vì trang web dùng nó để hiện nhãn "Mới về" và sắp xếp. Người rành kỹ thuật vẫn đọc được ngày nhập từ CSV, dù không thấy trên giao diện. Nếu muốn giấu hẳn, cần đổi trang web dùng một cột "Mới về" (đúng hoặc sai) thay cho ngày.
+
+## Chọn ảnh chính (chỉ chủ shop thấy)
+
+Ảnh chính là ảnh hiện ở danh sách vợt (ảnh bìa của thẻ). Khách bấm vào vợt mới thấy các ảnh còn lại.
+
+1. Mở trang bằng chế độ quản trị (xem mục "Tải ảnh hàng loạt"), bấm vào một cây vợt có từ 2 ảnh trở lên.
+2. Vuốt hoặc bấm ảnh nhỏ để xem đúng ảnh bạn muốn làm bìa. Góc trên bên trái ảnh có nút vàng **Đặt làm ảnh chính**.
+3. Bấm nút. Ảnh đó chuyển lên đầu, nhãn đổi thành **Ảnh chính**, và ảnh nhỏ đầu tiên có dấu sao. Danh sách của bạn đổi ngay, khách thấy sau vài phút.
+
+Ảnh đang là ảnh chính thì chỉ hiện nhãn "Ảnh chính", không có nút. Vợt chỉ có 1 ảnh thì không hiện gì. Khách thường không thấy nút, nhãn hay dấu sao nào.
+
+Cách hoạt động: Apps Script đưa link ảnh bạn chọn lên **đầu** ô **Link ảnh** ở sheet Thu mua, các ảnh còn lại giữ nguyên thứ tự. Bạn cũng tự đổi ảnh chính được bằng cách sửa thứ tự các dòng trong ô đó, dòng đầu là ảnh chính.
+
+**Cần cập nhật lại `apps-script/Code.gs`** (dán đè rồi **Triển khai > Quản lý các bản triển khai > Sửa > Phiên bản mới**), vì tính năng này thêm một hành động mới ở phía Apps Script. Chưa cập nhật thì bấm nút sẽ báo lỗi "Yêu cầu không hợp lệ".
